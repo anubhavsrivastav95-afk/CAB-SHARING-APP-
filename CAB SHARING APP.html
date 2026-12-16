@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArrivePool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+html{color-scheme:light}
+/* Layout: form column on the left, live pool matches on the right; one column on phones. */
+:root{
+  --bg:#E8EDF1; --surface:#F7F9FA; --raised:#FFFFFF; --ink:#0F1D2B; --muted:#586878; --line:#CBD5DD;
+  --accent:#F5B301; --accent-ink:#1B1500; --go:#0B7A53; --go-bg:#DDF2E8; --warn:#8F4A00; --warn-bg:#FBE8CF; --route:#1D5BBF;
+  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B141D; --surface:#121F2B; --raised:#182838; --ink:#E8EEF3; --muted:#92A4B4; --line:#243546;
+    --go:#3BC596; --go-bg:#12332A; --warn:#F0A04B; --warn-bg:#3A2A12; --route:#7FAEF7; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B141D; --surface:#121F2B; --raised:#182838; --ink:#E8EEF3; --muted:#92A4B4; --line:#243546;
+  --go:#3BC596; --go-bg:#12332A; --warn:#F0A04B; --warn-bg:#3A2A12; --route:#7FAEF7; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-block:20px 40px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:1000px; margin:0 auto}
+h1,h2,h3{font-family:var(--font-display); margin:0; text-wrap:balance; letter-spacing:-0.01em}
+button,input,select{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--route); outline-offset:2px}
+
+.top{display:flex; align-items:center; gap:12px; margin-bottom:22px; flex-wrap:wrap}
+.mark{width:40px; height:40px; flex:none}
+.brand{font-family:var(--font-display); font-weight:700; font-size:24px; line-height:1}
+.tag{color:var(--muted); font-size:14px}
+.top .tag{flex:1 1 220px}
+
+.app{display:grid; grid-template-columns:minmax(0,340px) minmax(0,1fr); gap:24px; align-items:start}
+@media (max-width:860px){ .app{grid-template-columns:minmax(0,1fr)} }
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px}
+.form{display:flex; flex-direction:column; gap:16px}
+.form h2{font-size:20px}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field>label,.field>.lbl{font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.field input[type=text],.field input[type=time],.field select{
+  width:100%; min-height:44px; padding:8px 12px; background:var(--raised); border:1px solid var(--line); border-radius:10px;
+}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.seg{display:grid; grid-template-columns:1fr 1fr; background:var(--raised); border:1px solid var(--line); border-radius:12px; padding:3px; gap:3px}
+.seg input{position:absolute; opacity:0; pointer-events:none}
+.seg label{display:block; text-align:center; padding:9px 0; border-radius:9px; cursor:pointer; font-weight:700; color:var(--muted)}
+.seg input:checked+label{background:var(--accent); color:var(--accent-ink)}
+.seg input:focus-visible+label{outline:3px solid var(--route); outline-offset:1px}
+.stepper{display:flex; align-items:center; gap:10px}
+.stepper button{width:44px; height:44px; border-radius:10px; border:1px solid var(--line); background:var(--raised); font-size:20px; cursor:pointer}
+.stepper output{min-width:56px; text-align:center; font-weight:700}
+input[type=range]{width:100%; accent-color:var(--accent)}
+.range-meta{display:flex; justify-content:space-between; color:var(--muted); font-size:12px}
+.hint{font-size:12.5px; color:var(--muted); margin:0}
+
+.res{display:flex; flex-direction:column; gap:14px; min-width:0}
+.res-head{display:flex; flex-direction:column; gap:4px}
+.res-head h2{font-size:22px}
+.res-head p{margin:0; color:var(--muted)}
+.pill{display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:3px 9px; border-radius:99px; background:var(--accent); color:var(--accent-ink)}
+.pill.alt{background:var(--raised); color:var(--ink); border:1px solid var(--line)}
+.pill.go{background:var(--go-bg); color:var(--go)}
+.pill.warn{background:var(--warn-bg); color:var(--warn)}
+.pills{display:flex; gap:6px; flex-wrap:wrap}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:14px; min-width:0}
+.card-top{display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap}
+.price{text-align:right; margin-left:auto}
+.price b{font-family:var(--font-display); font-size:30px; line-height:1; font-variant-numeric:tabular-nums}
+.price s{display:block; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
+.save{color:var(--go); font-weight:700; font-size:13px}
+.facts{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px}
+.fact{background:var(--raised); border:1px solid var(--line); border-radius:10px; padding:8px 10px}
+.fact span{display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700}
+.fact b{font-variant-numeric:tabular-nums}
+.seats{display:flex; gap:4px; margin-top:4px}
+.seats i{width:18px; height:10px; border-radius:3px; border:1.5px solid var(--line); background:var(--raised)}
+.seats i.on{background:var(--accent); border-color:var(--accent)}
+.seats i.me{background:var(--ink); border-color:var(--ink)}
+
+.route{list-style:none; margin:0; padding:0}
+.route li{position:relative; padding:0 0 14px 24px; min-width:0}
+.route li::before{content:""; position:absolute; left:3px; top:5px; width:10px; height:10px; border-radius:50%; background:var(--surface); border:2.5px solid var(--route)}
+.route li::after{content:""; position:absolute; left:8px; top:18px; bottom:-3px; width:2px; background:var(--line)}
+.route li:last-child{padding-bottom:0}
+.route li:last-child::after{display:none}
+.route li.hub::before{background:var(--ink); border-color:var(--ink)}
+.route li.you::before{background:var(--accent); border-color:var(--accent)}
+.stop{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+.stop b{overflow-wrap:anywhere}
+.stop time{font-family:var(--font-mono); font-size:13px; color:var(--muted); white-space:nowrap}
+.who{color:var(--muted); font-size:13.5px; overflow-wrap:anywhere}
+
+.btn{min-height:46px; padding:10px 18px; border-radius:11px; border:0; background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer}
+.btn:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+.btn.block{width:100%}
+.solo{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap}
+.solo p{margin:0}
+.empty{background:var(--surface); border:1px dashed var(--line); border-radius:14px; padding:22px; display:flex; flex-direction:column; gap:10px}
+.example{font-size:12.5px; color:var(--muted); margin:0}
+
+.otp{font-family:var(--font-mono); font-size:30px; letter-spacing:.2em; background:var(--raised); border:1px solid var(--line); border-radius:12px; padding:8px 16px; display:inline-block}
+.timeline{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.timeline li{display:flex; gap:10px; align-items:center; color:var(--muted)}
+.timeline li::before{content:""; width:10px; height:10px; border-radius:50%; border:2px solid var(--line); flex:none}
+.timeline li.done{color:var(--ink)}
+.timeline li.done::before{background:var(--go); border-color:var(--go)}
+.timeline li.now{color:var(--ink); font-weight:700}
+.timeline li.now::before{background:var(--accent); border-color:var(--accent)}
+.delay{display:flex; gap:8px; flex-wrap:wrap}
+.delay button{min-height:40px; padding:6px 14px; border-radius:99px; border:1px solid var(--line); background:var(--raised); cursor:pointer}
+.delay button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.msg{border-radius:10px; padding:10px 12px; font-size:14px}
+.msg.ok{background:var(--go-bg); color:var(--go)}
+.msg.warn{background:var(--warn-bg); color:var(--warn)}
+
+.notes{margin-top:28px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px}
+.notes h2{font-size:18px; margin-bottom:8px}
+.notes ul{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; color:var(--muted)}
+.notes b{color:var(--ink)}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important; animation:none!important} }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="10" fill="var(--accent)"/>
+      <path d="M8 12 L20 26 M32 12 L20 26" stroke="var(--accent-ink)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <circle cx="20" cy="29" r="4" fill="var(--accent-ink)"/>
+    </svg>
+    <div class="brand">ArrivePool</div>
+    <div class="tag">Land together, ride together. Share a cab with people arriving at the same station or airport around the same time.</div>
+  </header>
+
+  <main class="app">
+    <section class="panel form" aria-labelledby="f-h">
+      <h2 id="f-h">Your arrival</h2>
+
+      <div class="field">
+        <span class="lbl" id="mode-l">I am arriving by</span>
+        <div class="seg" role="radiogroup" aria-labelledby="mode-l">
+          <input type="radio" name="mode" id="mode-train" value="train" checked><label for="mode-train">Train</label>
+          <input type="radio" name="mode" id="mode-flight" value="flight"><label for="mode-flight">Flight</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="hub">Arriving at</label>
+        <select id="hub"></select>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="num" id="num-l">Train number</label>
+          <input type="text" id="num" maxlength="12" placeholder="e.g. 12230" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="time">Arrives at</label>
+          <input type="time" id="time" value="18:40">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="dest">Going to</label>
+        <select id="dest"></select>
+      </div>
+
+      <div class="field">
+        <span class="lbl" id="party-l">Travellers</span>
+        <div class="stepper" role="group" aria-labelledby="party-l">
+          <button type="button" id="party-dec" aria-label="Fewer travellers">&minus;</button>
+          <output id="party-out" aria-live="polite">1</output>
+          <button type="button" id="party-inc" aria-label="More travellers">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="win">Match riders landing within <output id="win-out">30 min</output></label>
+        <input type="range" id="win" min="10" max="45" step="5" value="30">
+        <div class="range-meta"><span>Leave sooner</span><span>Cheaper fare</span></div>
+      </div>
+      <p class="hint">A wider window finds more co-riders. You can wait longer in exchange for a lower fare.</p>
+    </section>
+
+    <section class="res" id="results" aria-live="polite"></section>
+  </main>
+
+  <section class="notes">
+    <h2>What this prototype simulates</h2>
+    <ul>
+      <li><b>Co-riders</b> are generated sample data, not real people. Matching, route order and fare splitting are real logic you can reuse.</li>
+      <li><b>Arrival times</b> come from the time you enter. A live version reads train running status and flight ETAs so pools adjust to delays.</li>
+      <li><b>Fares</b> use a simple estimate of base fare plus a per-km rate, with an airport surcharge, split by each rider's own distance.</li>
+      <li><b>Not connected yet:</b> payments, driver assignment, live maps and identity checks.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function(){
+  var HUBS = [
+    {id:'cb', type:'train',  name:'Charbagh Railway Station',     lat:26.8312, lng:80.9226, sur:0,  buffer:10},
+    {id:'gn', type:'train',  name:'Gomti Nagar Railway Station',  lat:26.8590, lng:81.0070, sur:0,  buffer:10},
+    {id:'ap', type:'flight', name:'Lucknow Airport (Amausi)',     lat:26.7606, lng:80.8893, sur:50, buffer:25}
+  ];
+  var AREAS = [
+    {id:'hz', name:'Hazratganj',   lat:26.8500, lng:80.9460},
+    {id:'gm', name:'Gomti Nagar',  lat:26.8550, lng:80.9990},
+    {id:'al', name:'Alambagh',     lat:26.8100, lng:80.9000},
+    {id:'in', name:'Indira Nagar', lat:26.8740, lng:81.0010},
+    {id:'ag', name:'Aliganj',      lat:26.8900, lng:80.9400},
+    {id:'ch', name:'Chinhat',      lat:26.8770, lng:81.0600},
+    {id:'as', name:'Aashiana',     lat:26.7930, lng:80.9160},
+    {id:'mn', name:'Mahanagar',    lat:26.8800, lng:80.9600},
+    {id:'jp', name:'Jankipuram',   lat:26.9100, lng:80.9300},
+    {id:'cb', name:'Charbagh',     lat:26.8312, lng:80.9226}
+  ];
+  var NAMES = [['Riya','S'],['Imran','K'],['Karan','M'],['Neha','T'],['Vikas','P'],['Sana','A'],['Arjun','R'],['Meera','D'],['Dev','G'],['Isha','B']];
+  var SPEED = 22, DETOUR_KM = 9, SEATS = 4;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var state = {mode:'train', hubId:'cb', num:'', time:'18:40', dest:'gm', party:1, win:30, booked:null};
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function hubById(id){ return HUBS.filter(function(h){return h.id===id;})[0]; }
+  function areaById(id){ return AREAS.filter(function(a){return a.id===id;})[0]; }
+  function toMin(t){ var p=(t||'18:40').split(':'); return (+p[0])*60 + (+p[1]||0); }
+  function fmt(m){
+    m = ((Math.round(m)%1440)+1440)%1440;
+    var h = Math.floor(m/60), mm = m%60, ap = h>=12?'PM':'AM', h12 = h%12||12;
+    return h12+':'+(mm<10?'0':'')+mm+' '+ap;
+  }
+  function rs(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+  function dist(a,b){
+    var R=6371, toR=Math.PI/180, dLa=(b.lat-a.lat)*toR, dLn=(b.lng-a.lng)*toR;
+    var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*toR)*Math.cos(b.lat*toR)*Math.sin(dLn/2)*Math.sin(dLn/2);
+    return 2*R*Math.asin(Math.sqrt(x));
+  }
+  function road(a,b){ return Math.max(1.5, dist(a,b)*1.35); }
+  function hash(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+  function prng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  function fare(km, hub){ return 60 + 14*km + hub.sur; }
+
+  /* Sample co-riders: same hub, arrival offsets around the user's time. */
+  function genRiders(hub, userArr){
+    var rnd = prng(hash(hub.id+':'+Math.floor(userArr/30)));
+    var out = [];
+    for(var i=0;i<10;i++){
+      var area = AREAS[Math.floor(rnd()*AREAS.length)];
+      out.push({
+        id:i, name:NAMES[i][0], ini:NAMES[i][1], area:area,
+        off:Math.round((rnd()*2-1)*50), n:rnd()<0.25?2:1
+      });
+    }
+    return out;
+  }
+
+  function buildPool(ctx, riders, delay){
+    var hub=ctx.hub, userArr=ctx.userArr, userArea=ctx.userArea, party=ctx.party;
+    var parts=[{you:true, area:userArea, n:party, arr:userArr+delay, name:'You'}];
+    riders.forEach(function(r){ parts.push({you:false, area:r.area, n:r.n, arr:userArr+r.off, name:r.name+' '+r.ini+'.', id:r.id}); });
+
+    var map={}, stops=[];
+    parts.forEach(function(p){
+      if(!map[p.area.id]){ map[p.area.id]={area:p.area, parts:[]}; stops.push(map[p.area.id]); }
+      map[p.area.id].parts.push(p);
+    });
+    var cur=hub, left=stops.slice(), ordered=[], cum=0;
+    while(left.length){
+      var bi=0, bd=1e9;
+      left.forEach(function(s,i){ var d=road(cur,s.area.lat?s.area:s.area); if(d<bd){bd=d; bi=i;} });
+      var s=left.splice(bi,1)[0]; cum+=bd; s.cum=cum; ordered.push(s); cur=s.area;
+    }
+    var depart = Math.max.apply(null, parts.map(function(p){return p.arr;})) + hub.buffer;
+    ordered.forEach(function(s){ s.eta = depart + Math.round(s.cum/SPEED*60); });
+
+    var total = fare(cum, hub), denom=0;
+    parts.forEach(function(p){ p.solo=road(hub,p.area); denom+=p.solo*p.n; });
+    var youP = parts[0];
+    var youShare = Math.round(total*youP.solo/denom*party);
+    var soloFare = Math.round(fare(road(hub,userArea), hub));
+    var seats = parts.reduce(function(a,p){return a+p.n;},0);
+    return {
+      key: riders.map(function(r){return r.id;}).sort().join('-')||'solo',
+      riders:riders, parts:parts, stops:ordered, depart:depart, km:cum, total:Math.round(total),
+      youShare:youShare, soloFare:soloFare, seats:seats, wait:depart-(userArr+delay)
+    };
+  }
+
+  function ctxFromState(){
+    var hub=hubById(state.hubId), userArr=toMin(state.time);
+    return {hub:hub, userArr:userArr, userArea:areaById(state.dest), party:state.party};
+  }
+
+  function findPools(ctx){
+    var riders=genRiders(ctx.hub, ctx.userArr);
+    var elig=riders.filter(function(r){
+      return Math.abs(r.off)<=state.win && dist(ctx.userArea,r.area)<=DETOUR_KM;
+    });
+    function fill(list){
+      var seats=ctx.party, chosen=[];
+      list.forEach(function(r){ if(chosen.length<3 && seats+r.n<=SEATS){ chosen.push(r); seats+=r.n; } });
+      return chosen;
+    }
+    function d(r){ return dist(ctx.userArea,r.area); }
+    var best   = fill(elig.slice().sort(function(a,b){ return (Math.abs(a.off)/state.win + d(a)/DETOUR_KM) - (Math.abs(b.off)/state.win + d(b)/DETOUR_KM); }));
+    var soon   = fill(elig.filter(function(r){return r.off<=8;}).sort(function(a,b){return d(a)-d(b);}));
+    var fullest= fill(elig.slice().sort(function(a,b){return d(a)-d(b);}));
+    var seen={}, pools=[];
+    [['best',best],['soon',soon],['full',fullest]].forEach(function(c){
+      if(!c[1].length) return;
+      var p=buildPool(ctx,c[1],0);
+      if(seen[p.key]){ seen[p.key].tags.push(c[0]); return; }
+      p.tags=[c[0]]; seen[p.key]=p; pools.push(p);
+    });
+    pools=pools.filter(function(p){ return p.youShare <= p.soloFare*0.92; });
+    if(pools.length){
+      var low=pools.slice().sort(function(a,b){return a.youShare-b.youShare;})[0];
+      var early=pools.slice().sort(function(a,b){return a.depart-b.depart;})[0];
+      pools.forEach(function(p){ p.labels=[]; });
+      pools.forEach(function(p){ if(p.tags.indexOf('best')>-1) p.labels.push('Best match'); });
+      if(low.labels.indexOf('Lowest fare')<0) low.labels.push('Lowest fare');
+      if(early.labels.indexOf('Leaves soonest')<0 && pools.length>1) early.labels.push('Leaves soonest');
+      pools.forEach(function(p){ if(!p.labels.length) p.labels.push('Good match'); });
+    }
+    return {pools:pools, eligible:elig.length, ctx:ctx};
+  }
+
+  function seatMeter(pool){
+    var h='', mine=pool.parts[0].n;
+    for(var i=0;i<SEATS;i++){ h+='<i class="'+(i<mine?'me':(i<pool.seats?'on':''))+'"></i>'; }
+    return '<div class="seats" role="img" aria-label="'+pool.seats+' of '+SEATS+' seats filled">'+h+'</div>';
+  }
+
+  function routeHtml(pool, hub, delayMsg){
+    var h='<ol class="route"><li class="hub"><div class="stop"><b>'+esc(hub.name)+'</b><time>'+fmt(pool.depart)+'</time></div><div class="who">Pickup, cab leaves</div></li>';
+    pool.stops.forEach(function(s){
+      var hasYou=s.parts.some(function(p){return p.you;});
+      var who=s.parts.map(function(p){ return p.you?'You':esc(p.name)+(p.n>1?' +1':''); }).join(', ');
+      h+='<li class="'+(hasYou?'you':'')+'"><div class="stop"><b>'+esc(s.area.name)+'</b><time>'+fmt(s.eta)+'</time></div><div class="who">'+who+'</div></li>';
+    });
+    return h+'</ol>';
+  }
+
+  function poolCard(pool, ctx, i){
+    var save=Math.round((pool.soloFare-pool.youShare)/pool.soloFare*100);
+    var others=pool.riders.length;
+    return '<article class="card">'+
+      '<div class="card-top"><div><div class="pills">'+pool.labels.map(function(l,k){return '<span class="pill'+(k?' alt':'')+'">'+l+'</span>';}).join('')+'</div>'+
+      '<h3 style="margin-top:8px;font-size:18px">You + '+others+' co-rider'+(others>1?'s':'')+'</h3></div>'+
+      '<div class="price"><b>'+rs(pool.youShare)+'</b><s>'+rs(pool.soloFare)+' alone</s><span class="save">Save '+save+'%</span></div></div>'+
+      '<div class="facts">'+
+        '<div class="fact"><span>Cab leaves</span><b>'+fmt(pool.depart)+'</b></div>'+
+        '<div class="fact"><span>Your wait</span><b>'+Math.max(0,pool.wait)+' min</b></div>'+
+        '<div class="fact"><span>Seats</span>'+seatMeter(pool)+'</div>'+
+      '</div>'+
+      routeHtml(pool, ctx.hub)+
+      '<button class="btn block" data-act="join" data-key="'+pool.key+'">Join this pool for '+rs(pool.youShare)+'</button>'+
+    '</article>';
+  }
+
+  function render(){
+    var el=$('results');
+    var ctx=ctxFromState();
+    if(state.booked){ renderBooked(el, ctx); return; }
+    var r=findPools(ctx);
+    var h='<div class="res-head"><h2>'+
+      (r.pools.length ? r.pools.length+' pool'+(r.pools.length>1?'s':'')+' for your arrival' : 'No pool yet for this arrival')+'</h2><p>'+
+      esc(ctx.hub.name)+' at '+fmt(ctx.userArr)+' to '+esc(ctx.userArea.name)+'. '+
+      r.eligible+' rider'+(r.eligible===1?'':'s')+' land within '+state.win+' min and head your way.</p></div>';
+    if(r.pools.length){
+      r.pools.forEach(function(p,i){ h+=poolCard(p,ctx,i); });
+    } else {
+      h+='<div class="empty"><h3 style="font-size:18px">Nobody matches yet</h3><p style="margin:0;color:var(--muted)">Widen the match window, or check back closer to your arrival. New riders join as trains and flights are tracked.</p></div>';
+    }
+    h+='<div class="card solo"><div><h3 style="font-size:16px">Prefer to ride alone?</h3><p class="hint">Private cab, leaves right after pickup.</p></div>'+
+       '<button class="btn ghost" data-act="solo">Book alone '+rs(fare(road(ctx.hub,ctx.userArea),ctx.hub))+'</button></div>'+
+       '<p class="example">Co-riders shown are sample data for this prototype.</p>';
+    el.innerHTML=h;
+    state._last=r;
+  }
+
+  function renderBooked(el, ctx){
+    var b=state.booked, riders=genRiders(ctx.hub, ctx.userArr).filter(function(r){ return b.ids.indexOf(r.id)>-1; });
+    var delay=b.delay, rematch = delay>30;
+    var pool=buildPool(ctx, riders, rematch?0:delay);
+    var code='LKO-'+(1000+hash(ctx.hub.id+b.ids.join(',')+state.dest)%9000);
+    var otp=(1000+hash(code)%9000);
+    var onTimeDepart=buildPool(ctx,riders,0).depart;
+    var travel = ctx.hub.type==='train' ? 'train' : 'flight';
+    var h='<div class="res-head"><div class="pills"><span class="pill go">Booked</span><span class="pill alt" style="font-family:var(--font-mono)">'+code+'</span></div>'+
+      '<h2>'+(b.solo?'Your private cab is set':'You are in the pool')+'</h2>'+
+      '<p>'+esc(ctx.hub.name)+' to '+esc(ctx.userArea.name)+'</p></div>';
+    h+='<article class="card">';
+    h+='<div class="facts"><div class="fact"><span>Your fare</span><b>'+rs(b.solo?b.solo:pool.youShare)+'</b></div>'+
+       '<div class="fact"><span>Cab leaves</span><b>'+fmt(rematch?onTimeDepart:pool.depart)+'</b></div>'+
+       '<div class="fact"><span>Pickup code</span><b style="font-family:var(--font-mono)">'+otp+'</b></div></div>';
+    if(!b.solo) h+=routeHtml(pool, ctx.hub);
+    if(!b.solo){
+      h+='<div class="field"><span class="lbl">Simulate a delay to your '+travel+'</span><div class="delay" role="group" aria-label="Simulate delay">'+
+        [0,15,30,45].map(function(d){ return '<button type="button" data-act="delay" data-d="'+d+'" aria-pressed="'+(delay===d)+'">'+(d?'+'+d+' min':'On time')+'</button>'; }).join('')+'</div></div>';
+      if(delay===0) h+='<div class="msg ok">Tracking your '+travel+'. The cab leaves '+ctx.hub.buffer+' min after the last rider arrives.</div>';
+      else if(!rematch) h+='<div class="msg warn">Your '+travel+' is '+delay+' min late. Co-riders are told, and the cab now leaves at '+fmt(pool.depart)+'. Fares stay the same.</div>';
+      else h+='<div class="msg warn">A delay over 30 min would make others wait too long. They leave at '+fmt(onTimeDepart)+', and you move to the next pool at no extra charge.</div>';
+    }
+    h+='<ul class="timeline"><li class="done">Pool confirmed</li><li class="now">Tracking your '+travel+'</li><li>Driver and cab details arrive 15 min before you land</li><li>Meet at the pickup bay with your code</li><li>Dropped at '+esc(ctx.userArea.name)+'</li></ul>';
+    h+='<button class="btn ghost block" data-act="cancel">Cancel and see pools again</button>';
+    h+='<p class="example">Demo only. No real booking, payment or driver is created.</p></article>';
+    el.innerHTML=h;
+  }
+
+  /* Wiring */
+  function fillHubs(){
+    var hs=HUBS.filter(function(h){return h.type===state.mode;});
+    $('hub').innerHTML=hs.map(function(h){return '<option value="'+h.id+'">'+esc(h.name)+'</option>';}).join('');
+    state.hubId=hs[0].id; $('hub').value=state.hubId;
+    $('num-l').textContent=state.mode==='train'?'Train number':'Flight number';
+    $('num').placeholder=state.mode==='train'?'e.g. 12230':'e.g. 6E 2142';
+  }
+  function fillDest(){
+    $('dest').innerHTML=AREAS.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>';}).join('');
+    $('dest').value=state.dest;
+  }
+  function reset(){ state.booked=null; render(); }
+
+  document.querySelectorAll('input[name=mode]').forEach(function(r){
+    r.addEventListener('change', function(){ state.mode=r.value; fillHubs(); reset(); });
+  });
+  $('hub').addEventListener('change', function(){ state.hubId=this.value; reset(); });
+  $('num').addEventListener('input', function(){ state.num=this.value; });
+  $('time').addEventListener('input', function(){ if(this.value){ state.time=this.value; reset(); } });
+  $('dest').addEventListener('change', function(){ state.dest=this.value; reset(); });
+  $('party-dec').addEventListener('click', function(){ state.party=Math.max(1,state.party-1); $('party-out').textContent=state.party; reset(); });
+  $('party-inc').addEventListener('click', function(){ state.party=Math.min(3,state.party+1); $('party-out').textContent=state.party; reset(); });
+  $('win').addEventListener('input', function(){ state.win=+this.value; $('win-out').textContent=state.win+' min'; reset(); });
+
+  $('results').addEventListener('click', function(e){
+    var t=e.target.closest('[data-act]'); if(!t) return;
+    var act=t.getAttribute('data-act'), ctx=ctxFromState();
+    if(act==='join'){
+      var key=t.getAttribute('data-key'), p=(state._last.pools||[]).filter(function(x){return x.key===key;})[0];
+      if(p){ state.booked={ids:p.riders.map(function(r){return r.id;}), delay:0}; render(); window.scrollTo(0,0); }
+    } else if(act==='solo'){
+      state.booked={ids:[], delay:0, solo:Math.round(fare(road(ctx.hub,ctx.userArea),ctx.hub))}; render(); window.scrollTo(0,0);
+    } else if(act==='delay'){
+      state.booked.delay=+t.getAttribute('data-d'); render();
+    } else if(act==='cancel'){ reset(); }
+  });
+
+  fillHubs(); fillDest(); render();
+})();
+</script>
+</body>
+</html>
